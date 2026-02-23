@@ -1,0 +1,55 @@
+# ========== LocalArgs（你自定义的本地 JSONL 数据）==========
+train_file: storage/lossdiff_select/ultrafeedback/Llama-3.1-8B/select/drop_lossdiff-top0-bottom0-reward_margin-top0-bottom20.jsonl
+eval_file:  storage/dataset/ultrafeedback/test.jsonl   # 留空则不评估
+do_shuffle: true
+seed: 42
+
+# ========== ModelConfig（TRL）==========
+model_name_or_path: storage/sft_outputs/sft_Llama-3.1-8B_ultra200k_merged
+trust_remote_code: true
+torch_dtype: auto
+
+# LoRA（若要全参训练，把 use_peft 设为 false）
+use_peft: true
+lora_r: 32
+lora_alpha: 32
+lora_dropout: 0.05
+lora_target_modules: ["q_proj", "v_proj"]
+
+# ========== DPOConfig / TrainingArguments（TRL）==========
+learning_rate: 2e-4
+num_train_epochs: 2
+per_device_train_batch_size: 16
+per_device_eval_batch_size: 16
+gradient_accumulation_steps: 1
+gradient_checkpointing: true
+
+# 序列长度（如果你的 DPOConfig 里映射到 HF 的 max_length）
+max_length: 600
+max_prompt_length: 200
+max_completion_length: 400
+
+# 评估/保存/日志
+eval_strategy: "steps"       # "no" / "steps" / "epoch"
+eval_steps: 10
+logging_steps: 4
+save_strategy: "no"        # 也可 "steps" + save_steps or "epoch"
+# save_steps: 1000
+
+output_dir: storage/dpo_ckpts/Llama-3.1-8B_rm-bottom20
+remove_unused_columns: false     # 等价于 --no_remove_unused_columns
+report_to: ["wandb"]             # 或 ["none", "wandb"]
+run_name: dpo-Llama-3.1-8B_rm-bottom20
+
+# DPO 专属
+beta: 0.1
+
+# DeepSpeed 引擎（给 HF/TRL 的 Trainer）
+deepspeed: ds_configs/zero2.json
+
+# ========== ScriptArguments（TRL，按需）==========
+dataset_name: ""                 # 用本地 JSONL，不需要 HF Hub 数据
+dataset_streaming: false
+dataset_train_split: train
+dataset_test_split: validation
+ignore_bias_buffers: true

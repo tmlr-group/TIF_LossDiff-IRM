@@ -1,0 +1,73 @@
+model_name_or_path: cache_dir/Llama-3.1-8B # meta-llama/Llama-3.1-8B
+data_cache_dir: cache_dir/
+model_cache_dir: cache_dir/Llama-3.1-8B
+output_dir: storage/sft_outputs/sft_Llama3.1-8B_ultra200k
+
+per_device_train_batch_size: 8
+gradient_accumulation_steps: 8
+num_train_epochs: 1
+learning_rate: 2.0e-5
+scheduler_type: cosine
+
+save_strategy: epoch
+save_steps: 1000
+save_total_limit: 1
+logging_steps: 200
+disable_tqdm: false
+report_to: wandb
+wandb_project: Alignment_Influence
+
+bf16: true
+fp16: false
+
+packing: false     
+max_length: 512
+multi_turn: true
+
+# LoRA
+use_lora: true
+lora_r: 32
+lora_alpha: 32
+lora_dropout: 0.05
+target_modules: ["q_proj", "v_proj"]   # 按需设定
+
+# # FSDP 相关配置
+# fsdp: "full_shard auto_wrap"
+# fsdp_config:
+#   transformer_layer_cls_to_wrap: ["LlamaDecoderLayer"]
+#   activation_checkpointing: false      # 显存吃紧时建议打开
+#   backward_prefetch: backward_pre
+#   cpu_ram_efficient_loading: true     # 多卡建议开
+#   sync_module_states: true            # 配合上面这个建议true
+#   use_orig_params: true               # PEFT时建议true
+
+# ========= FSDP-1（完整版，与 TRL 官方一致） =========
+fsdp: "full_shard auto_wrap"
+fsdp_config:
+  # 必须：LoRA/PEFT 兼容
+  use_orig_params: true
+
+  # 必须：同步权重（多卡加载大模型）
+  sync_module_states: true
+
+  # 推荐：节省 CPU 内存
+  cpu_ram_efficient_loading: true
+
+  # 推荐：前向/后向预取
+  forward_prefetch: true
+  backward_prefetch: backward_pre
+
+  # 显存吃紧时再打开
+  activation_checkpointing: false
+
+  # 保存/加载格式
+  state_dict_type: FULL_STATE_DICT
+
+  # 自动包裹层
+  auto_wrap_policy: TRANSFORMER_BASED_WRAP
+  transformer_layer_cls_to_wrap: ["LlamaDecoderLayer"]
+
+  # 其余默认即可
+  offload_params: false
+  reshard_after_forward: FULL_SHARD
+  version: 1

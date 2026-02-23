@@ -1,0 +1,41 @@
+output_dir: /root/autodl-tmp/influence/dpo_ckpts/dpo-lossdiff-bottom20-pythia410m-ultra
+cache_dir: /root/autodl-tmp/.cache/root
+run_name: dpo-lossdiff-bottom20-pythia410m-ultra
+
+do_shuffle: true
+# do_shuffle: false
+seed: 42
+
+per_device_train_batch_size: 32
+num_train_epochs: 2
+learning_rate: 5.0e-7
+weight_decay: 0.01
+gradient_accumulation_steps: 1
+num_devices: 1
+logging_steps: 5
+save_strategy: "no"
+save_steps: 500
+bf16: true
+fp16: false
+eval_strategy: steps
+eval_steps: 200
+save_total_limit: 2
+
+# model_name_or_path: EleutherAI/pythia-410m
+# reference_model_path: EleutherAI/pythia-410m
+model_name_or_path: /root/autodl-tmp/sft_outputs/sft_pythia410m_ultra200k
+reference_model_path: /root/autodl-tmp/sft_outputs/sft_pythia410m_ultra200k
+
+train_file: /root/autodl-tmp/influence/influence_eval/ultrafeedback/pythia410m/loss_diff/select/drop_lossdiff-top0-bottom20-reward_margin-top0-bottom0.jsonl
+eval_file: /root/autodl-tmp/influence/dataset/ultrafeedback/test.jsonl
+
+beta: 0.1
+loss_type: sigmoid
+precompute_ref_log_probs: false
+
+max_length: 600
+max_prompt_length: 200
+max_completion_length: 400
+
+report_to: wandb
+wandb_project: Alignment_Influence

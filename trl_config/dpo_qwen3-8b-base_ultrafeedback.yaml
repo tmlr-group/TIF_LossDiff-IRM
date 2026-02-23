@@ -1,0 +1,66 @@
+model_type: Qwen
+
+output_dir: storage/dpo_ckpts/dpo_Qwen3-8B-Base_ultra
+cache_dir: cache_dir/
+run_name: dpo-Qwen3-8B-Base-ultrafeedback
+
+do_shuffle: true
+# do_shuffle: false
+seed: 42
+
+per_device_train_batch_size: 1
+num_train_epochs: 2
+learning_rate: 5.0e-6
+weight_decay: 0.01
+gradient_accumulation_steps: 64
+num_devices: 1
+logging_steps: 5
+save_strategy: "no"   # epoch
+save_steps: 500
+bf16: true
+fp16: false
+eval_strategy: steps
+eval_steps: 100
+save_total_limit: 1
+# model_dtype: bfloat16
+
+model_name_or_path: storage/sft_outputs/sft_Qwen3-8B-Base_ultra200k_merged
+reference_model_path: storage/sft_outputs/sft_Qwen3-8B-Base_ultra200k_merged
+
+train_file: storage/dataset/ultrafeedback/train.jsonl
+eval_file: storage/dataset/ultrafeedback/test.jsonl
+
+beta: 0.1
+loss_type: sigmoid
+precompute_ref_log_probs: false
+precompute_ref_batch_size: 32
+
+max_length: 600
+max_prompt_length: 200
+max_completion_length: 400
+
+report_to: wandb
+wandb_project: Alignment_Influence
+
+# ========= LoRA =========
+use_lora: true
+lora_r: 32
+lora_alpha: 32
+lora_dropout: 0.05
+target_modules: ["q_proj", "v_proj", "k_proj", "o_proj"]  # Qwen 建议再加 k_proj/o_proj
+
+# # ========= FSDP-1 =========
+# fsdp: "full_shard auto_wrap"
+# fsdp_config:
+#   use_orig_params: true
+#   sync_module_states: true
+#   cpu_ram_efficient_loading: true
+#   forward_prefetch: true
+#   backward_prefetch: backward_pre
+#   activation_checkpointing: false
+#   state_dict_type: FULL_STATE_DICT
+#   auto_wrap_policy: TRANSFORMER_BASED_WRAP
+#   transformer_layer_cls_to_wrap: ["LlamaDecoderLayer"]
+#   offload_params: false
+#   reshard_after_forward: FULL_SHARD
+#   version: 1

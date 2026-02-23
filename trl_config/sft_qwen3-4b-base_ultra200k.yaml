@@ -1,0 +1,50 @@
+# ========= 模型/数据路径 =========
+model_name_or_path: ../LLMs/Qwen3-4B-Base        # 本地路径或 HuggingFace ID
+data_cache_dir: cache_dir/
+model_cache_dir: ../LLMs/Qwen3-4B-Base
+output_dir: storage/sft_outputs/sft_Qwen3-4B-Base_ultra200k
+
+# ========= 训练超参数 =========
+per_device_train_batch_size: 2
+gradient_accumulation_steps: 16
+num_train_epochs: 1
+learning_rate: 5.0e-7
+scheduler_type: cosine
+
+save_strategy: epoch
+save_steps: 1000
+save_total_limit: 1
+logging_steps: 200
+disable_tqdm: false
+report_to: wandb
+wandb_project: Alignment_Influence
+
+bf16: true
+fp16: false
+
+packing: false
+max_length: 512
+multi_turn: true
+
+# ========= LoRA =========
+use_lora: false
+lora_r: 32
+lora_alpha: 32
+lora_dropout: 0.05
+target_modules: ["q_proj", "v_proj", "k_proj", "o_proj"]  # Qwen 建议再加 k_proj/o_proj
+
+# ========= FSDP-1（与 TRL 官方一致） =========
+fsdp: "full_shard auto_wrap"
+fsdp_config:
+  use_orig_params: true       # PEFT 必须
+  sync_module_states: true    # 多卡加载大模型
+  cpu_ram_efficient_loading: true
+  forward_prefetch: true
+  backward_prefetch: backward_pre
+  activation_checkpointing: false   # 显存吃紧再开
+  state_dict_type: FULL_STATE_DICT
+  auto_wrap_policy: TRANSFORMER_BASED_WRAP
+  transformer_layer_cls_to_wrap: ["Qwen3DecoderLayer"]  
+  offload_params: false
+  reshard_after_forward: FULL_SHARD
+  version: 1
